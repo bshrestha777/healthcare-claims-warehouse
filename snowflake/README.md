@@ -4,7 +4,7 @@ You need a Snowflake account where you can use the `ACCOUNTADMIN` role. A trial 
 
 ## 1. Create the objects
 
-Paste `setup.sql` into a Snowflake worksheet and run all of it.
+Paste `setup.sql` into a Snowflake SQL file and choose **Run all**. The normal run button runs only one statement.
 
 ## 2. Create a sign-in key
 
@@ -20,8 +20,10 @@ chmod 600 claims_key.p8
 Copy the text between the `BEGIN` and `END` lines of `claims_key.pub`, then run this in the worksheet:
 
 ```sql
-alter user YOUR_USER set rsa_public_key = 'PASTE_THE_PUBLIC_KEY_TEXT';
+alter user "YOUR_USER" set rsa_public_key = 'PASTE_THE_PUBLIC_KEY_TEXT';
 ```
+
+Keep the quotes, and match the capitals and dots shown by `select current_user();`.
 
 ## 3. Load and build
 
@@ -30,11 +32,13 @@ From the project folder:
 ```bash
 pip install -e ".[dev,snowflake]"
 export SNOWFLAKE_ACCOUNT=yourorg-youraccount
-export SNOWFLAKE_USER=YOUR_USER
+export SNOWFLAKE_USER=YOUR_LOGIN_NAME
 export SNOWFLAKE_PRIVATE_KEY_PATH=~/.snowflake-keys/claims_key.p8
 claims generate
 claims snowflake
 ```
+
+`YOUR_LOGIN_NAME` is what you type to sign in. On some accounts it is your email address rather than your username.
 
 ## 4. Check it
 
