@@ -73,18 +73,20 @@ The final tables answer two business questions:
 | `dbt/models/` | Staging, intermediate and mart models |
 | `dbt/tests/` | Reconciliation and history tests |
 | `tests/` | Python and end-to-end tests |
-| `snowflake/` | Setup and load scripts for Snowflake |
+| `snowflake/` | Setup guide, objects and load script for Snowflake |
 
 ## Running on Snowflake
 
-`snowflake/setup.sql` creates the database, stage and raw tables, and `snowflake/copy_raw.sql` loads files from S3. The dbt profile has a `snowflake` target that uses key-pair sign-in. This path has not been run on a live account yet. The tested path is DuckDB.
+The same models can target Snowflake. `claims snowflake` uploads the files to a Snowflake stage, loads them with `COPY INTO`, and runs dbt there. See the [setup guide](snowflake/README.md).
+
+This path has not been run on a live account yet. The tested path is DuckDB.
 
 ## Limits and next steps
 
 - If a file is sent again with claims removed, run `claims run --full-refresh` so the fact table drops them too.
 - [ ] Run the Snowflake target and record cost and run time
 - [ ] Schedule the monthly run with Airflow
-- [ ] Create the S3 bucket and IAM role with Terraform
+- [ ] Load from S3 through a storage integration, created with Terraform
 
 ## Author
 
