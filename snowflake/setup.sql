@@ -1,5 +1,5 @@
 -- Snowflake objects for running this project on a real account.
--- Replace YOUR_BUCKET and the role ARN before running. Load with copy_raw.sql.
+-- Run once in a worksheet as ACCOUNTADMIN, then follow snowflake/README.md.
 
 create role if not exists claims_transformer;
 create warehouse if not exists claims_wh
@@ -7,20 +7,12 @@ create warehouse if not exists claims_wh
 create database if not exists claims;
 create schema if not exists claims.raw;
 
-create storage integration if not exists claims_s3
-    type = external_stage
-    storage_provider = 'S3'
-    enabled = true
-    storage_aws_role_arn = 'arn:aws:iam::YOUR_ACCOUNT_ID:role/YOUR_ROLE'
-    storage_allowed_locations = ('s3://YOUR_BUCKET/landing/');
-
 create file format if not exists claims.raw.csv_extract
     type = csv skip_header = 1 field_optionally_enclosed_by = '"' empty_field_as_null = false;
 
+-- Files are uploaded straight to this Snowflake-managed stage, so no AWS account is needed.
 create stage if not exists claims.raw.landing
-    url = 's3://YOUR_BUCKET/landing/'
-    storage_integration = claims_s3
-    file_format = claims.raw.csv_extract;
+    file_format = (format_name = 'claims.raw.csv_extract');
 
 create table if not exists claims.raw.members (
     member_id varchar, plan_type varchar, state varchar, enrollment_date varchar,
@@ -42,4 +34,9 @@ create table if not exists claims.raw.claims (
 grant usage on warehouse claims_wh to role claims_transformer;
 grant usage, create schema on database claims to role claims_transformer;
 grant usage on schema claims.raw to role claims_transformer;
-grant select on all tables in schema claims.raw to role claims_transformer;
+grant read, write on stage claims.raw.landing to role claims_transformer;
+grant usage on file format claims.raw.csv_extract to role claims_transformer;
+grant select, insert on all tables in schema claims.raw to role claims_transformer;
+
+set my_user = current_user();
+grant role claims_transformer to user identifier($my_user);
