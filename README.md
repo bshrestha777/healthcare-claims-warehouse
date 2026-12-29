@@ -4,7 +4,7 @@ A data pipeline that turns messy monthly claim files into tested, analysis-ready
 
 [![CI](https://github.com/bshrestha777/healthcare-claims-warehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/bshrestha777/healthcare-claims-warehouse/actions/workflows/ci.yml)
 
-It runs on a laptop with DuckDB, so you can try it without a cloud account. All data is synthetic.
+It runs on Snowflake, or on a laptop with DuckDB so you can try it without a cloud account. All data is synthetic.
 
 ```mermaid
 flowchart LR
@@ -79,12 +79,11 @@ The final tables answer two business questions:
 
 The same models can target Snowflake. `claims snowflake` uploads the files to a Snowflake stage, loads them with `COPY INTO`, and runs dbt there. See the [setup guide](snowflake/README.md).
 
-This path has not been run on a live account yet. The tested path is DuckDB.
+A live run on an X-Small warehouse passed all 31 dbt steps, tests included, in 12 seconds. It produced the same 5,886 current, 247 superseded and 114 rejected rows as DuckDB. GitHub Actions tests the DuckDB path; the Snowflake path is run by hand.
 
 ## Limits and next steps
 
 - If a file is sent again with claims removed, run `claims run --full-refresh` so the fact table drops them too.
-- [ ] Run the Snowflake target and record cost and run time
 - [ ] Schedule the monthly run with Airflow
 - [ ] Load from S3 through a storage integration, created with Terraform
 

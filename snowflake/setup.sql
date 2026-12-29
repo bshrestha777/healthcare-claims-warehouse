@@ -38,5 +38,6 @@ grant read, write on stage claims.raw.landing to role claims_transformer;
 grant usage on file format claims.raw.csv_extract to role claims_transformer;
 grant select, insert on all tables in schema claims.raw to role claims_transformer;
 
-set my_user = current_user();
+-- The quotes keep usernames with dots or lowercase letters intact.
+set my_user = (select '"' || current_user() || '"');
 grant role claims_transformer to user identifier($my_user);
