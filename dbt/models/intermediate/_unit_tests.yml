@@ -1,0 +1,26 @@
+version: 2
+
+unit_tests:
+  - name: broken_correction_does_not_replace_valid_claim
+    model: int_claims_checked
+    given:
+      - input: ref('stg_claims')
+        rows:
+          - {claim_id: C1, claim_version: 1, member_id: M1, provider_id: P1, service_date: 2026-01-05, billed_amount: 100, allowed_amount: 80, paid_amount: 70, batch_date: 2026-01-31}
+          - {claim_id: C1, claim_version: 2, member_id: M1, provider_id: P1, service_date: 2026-01-05, billed_amount: 100, allowed_amount: 80, paid_amount: 95, batch_date: 2026-02-28}
+    expect:
+      rows:
+        - {claim_id: C1, claim_version: 1, row_outcome: current, rejection_reason: null}
+        - {claim_id: C1, claim_version: 2, row_outcome: rejected, rejection_reason: paid_over_allowed}
+
+  - name: valid_correction_replaces_earlier_version
+    model: int_claims_checked
+    given:
+      - input: ref('stg_claims')
+        rows:
+          - {claim_id: C1, claim_version: 1, member_id: M1, provider_id: P1, service_date: 2026-01-05, billed_amount: 100, allowed_amount: 80, paid_amount: 0, batch_date: 2026-01-31}
+          - {claim_id: C1, claim_version: 2, member_id: M1, provider_id: P1, service_date: 2026-01-05, billed_amount: 100, allowed_amount: 80, paid_amount: 75, batch_date: 2026-02-28}
+    expect:
+      rows:
+        - {claim_id: C1, claim_version: 1, row_outcome: superseded}
+        - {claim_id: C1, claim_version: 2, row_outcome: current}

@@ -1,0 +1,59 @@
+version: 2
+
+models:
+  - name: dim_member
+    description: Member history. One row per member for each period with unchanged details.
+    columns:
+      - name: member_key
+        data_tests: [unique, not_null]
+      - name: plan_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [HMO, PPO, HDHP]
+
+  - name: dim_provider
+    description: One row per provider, with the latest details received.
+    columns:
+      - name: provider_id
+        data_tests: [unique, not_null]
+
+  - name: fct_claims
+    description: One row per claim, holding its latest valid version.
+    columns:
+      - name: claim_id
+        data_tests: [unique, not_null]
+      - name: member_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_member')
+                field: member_id
+      - name: provider_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_provider')
+                field: provider_id
+      - name: claim_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [PAID, DENIED]
+
+  - name: quarantine_claims
+    description: Claim rows that failed a check, with the reason and source file.
+    columns:
+      - name: rejection_reason
+        data_tests: [not_null]
+
+  - name: mart_cost_per_member_month
+    description: Paid amount per member per month, by plan.
+
+  - name: mart_denials_by_specialty
+    description: Share of claims denied, by provider specialty.
+    columns:
+      - name: specialty
+        data_tests: [unique, not_null]

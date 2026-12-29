@@ -1,0 +1,91 @@
+# Healthcare Claims Warehouse
+
+A data pipeline that turns messy monthly claim files into tested, analysis-ready tables, built with Python, SQL and dbt. It handles late corrections, bad rows and changing member details, and proves that no claim is lost along the way.
+
+[![CI](https://github.com/bshrestha777/healthcare-claims-warehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/bshrestha777/healthcare-claims-warehouse/actions/workflows/ci.yml)
+
+It runs on a laptop with DuckDB, so you can try it without a cloud account. All data is synthetic.
+
+```mermaid
+flowchart LR
+    A[Monthly CSV files] -->|Python loader| B[(Raw tables)]
+    B --> C[Staging: set types]
+    C --> D{Validate}
+    D -->|valid| E[fct_claims]
+    D -->|invalid| F[quarantine_claims]
+    C --> G[dim_member, dim_provider]
+    E --> H[Cost and denial marts]
+    G --> H
+```
+
+## Run it
+
+You need Python 3.11 or later and `make`.
+
+```bash
+git clone https://github.com/bshrestha777/healthcare-claims-warehouse
+cd healthcare-claims-warehouse
+python -m venv .venv && source .venv/bin/activate
+make install
+make demo    # create the data, load it, build and test every model
+make test    # Python tests, including the incremental check
+```
+
+## What the demo produces
+
+Six monthly batches contain 6,247 raw claim rows. Each one gets exactly one outcome:
+
+| Outcome | Rows | Meaning |
+| --- | ---: | --- |
+| Current | 5,886 | Latest valid version of a claim |
+| Superseded | 247 | Exact duplicate, or replaced by a later correction |
+| Rejected | 114 | Failed a check and kept in `quarantine_claims` with the reason |
+
+The final tables answer two business questions:
+
+- **`mart_cost_per_member_month`**: how much does each plan cost per member per month (PMPM)?
+- **`mart_denials_by_specialty`**: which provider specialties have the most denied claims?
+
+## Problems it solves
+
+| Problem in the source files | How it is handled |
+| --- | --- |
+| The same file is delivered or loaded twice | The loader stores a hash of each file and skips unchanged ones |
+| A claim is corrected months later | Incremental loads filter on load time, not service date, and replace the old version |
+| A correction is itself broken | Validation runs before versions are ranked, so the last valid version stays |
+| Bad dates, missing members, negative amounts | Rows go to a quarantine table with a reason instead of stopping the run |
+| A member changes plan or state | `dim_member` keeps full history (SCD type 2), and costs use the plan held at month end |
+| A supplier changes the file layout | The load stops with an error that names the file and columns |
+
+## How it is tested
+
+- **Nothing is lost:** raw rows must equal current, superseded and rejected rows added together.
+- **Totals agree:** the cost mart must contain every paid dollar in the fact table.
+- **Incremental equals full rebuild:** a test loads the batches month by month, rebuilds from scratch, and compares the results.
+- **Rules are unit tested:** dbt unit tests cover valid and broken corrections.
+- **Every push is checked:** GitHub Actions runs linting, all tests and the full pipeline.
+
+## Project layout
+
+| Path | Contents |
+| --- | --- |
+| `src/claims_pipeline/` | Data generator, loader and command line tool |
+| `dbt/models/` | Staging, intermediate and mart models |
+| `dbt/tests/` | Reconciliation and history tests |
+| `tests/` | Python and end-to-end tests |
+| `snowflake/` | Setup and load scripts for Snowflake |
+
+## Running on Snowflake
+
+`snowflake/setup.sql` creates the database, stage and raw tables, and `snowflake/copy_raw.sql` loads files from S3. The dbt profile has a `snowflake` target that uses key-pair sign-in. This path has not been run on a live account yet. The tested path is DuckDB.
+
+## Limits and next steps
+
+- If a file is sent again with claims removed, run `claims run --full-refresh` so the fact table drops them too.
+- [ ] Run the Snowflake target and record cost and run time
+- [ ] Schedule the monthly run with Airflow
+- [ ] Create the S3 bucket and IAM role with Terraform
+
+## Author
+
+Badal Shrestha, Data Engineer | [LinkedIn](https://www.linkedin.com/in/badal-shrestha-bb6a72221)

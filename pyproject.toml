@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "claims-pipeline"
+version = "0.1.0"
+description = "Healthcare claims warehouse built with Python, dbt and SQL"
+authors = [{ name = "Badal Shrestha" }]
+requires-python = ">=3.11"
+dependencies = ["duckdb>=1.4", "dbt-core>=1.10,<2", "dbt-duckdb>=1.10,<2"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.9"]
+snowflake = ["dbt-snowflake>=1.10,<2"]
+
+[project.scripts]
+claims = "claims_pipeline.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

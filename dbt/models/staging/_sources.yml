@@ -1,0 +1,12 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Extract files as received, with every value stored as text.
+    tables:
+      - name: members
+        description: Members that are new or changed in each monthly batch.
+      - name: providers
+        description: Full provider list, sent every month.
+      - name: claims
+        description: New claims and later versions of earlier claims.

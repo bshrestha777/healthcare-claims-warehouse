@@ -1,0 +1,17 @@
+claims_warehouse:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('CLAIMS_DB_PATH', '../data/claims.duckdb') }}"
+      threads: 4
+    snowflake:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT', '') }}"
+      user: "{{ env_var('SNOWFLAKE_USER', '') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH', '') }}"
+      role: CLAIMS_TRANSFORMER
+      warehouse: CLAIMS_WH
+      database: CLAIMS
+      schema: ANALYTICS
+      threads: 4
