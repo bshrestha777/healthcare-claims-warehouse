@@ -46,6 +46,46 @@ The final tables answer two business questions:
 - **`mart_cost_per_member_month`**: how much does each plan cost per member per month (PMPM)?
 - **`mart_denials_by_specialty`**: which provider specialties have the most denied claims?
 
+![Line chart of paid amount per member per month for the HMO, PPO and HDHP plans, January to June 2026](docs/cost_per_member.png)
+
+The data is random, so the movements carry no real-world meaning. The chart shows what the mart delivers.
+
+## Data model
+
+```mermaid
+erDiagram
+    dim_member ||--o{ fct_claims : "member_id, valid period"
+    dim_provider ||--o{ fct_claims : "provider_id"
+    dim_member {
+        string member_key PK
+        string member_id
+        string plan_type
+        date valid_from
+        date valid_to
+    }
+    fct_claims {
+        string claim_id PK
+        int claim_version
+        string member_id FK
+        string provider_id FK
+        date service_date
+        string claim_status
+        decimal paid_amount
+    }
+    dim_provider {
+        string provider_id PK
+        string specialty
+        string state
+    }
+    quarantine_claims {
+        string claim_id
+        string rejection_reason
+        string source_file
+    }
+```
+
+`dim_member` has one row for each period in which a member's details stayed the same. `quarantine_claims` stands alone because its rows failed a check.
+
 ## Problems it solves
 
 | Problem in the source files | How it is handled |
@@ -73,6 +113,7 @@ The final tables answer two business questions:
 | `dbt/models/` | Staging, intermediate and mart models |
 | `dbt/tests/` | Reconciliation and history tests |
 | `tests/` | Python and end-to-end tests |
+| `docs/` | Results chart and the script that draws it |
 | `snowflake/` | Setup guide, objects and load script for Snowflake |
 
 ## Running on Snowflake
